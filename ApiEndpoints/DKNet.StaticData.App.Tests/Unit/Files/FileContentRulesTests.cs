@@ -106,7 +106,19 @@ public class FileContentRulesTests
         stream.Position.ShouldBe(0);
     }
 
-    /// <summary>A ZIP archive holding one empty part per name in <paramref name="parts"/>.</summary>
+    /// <summary>A stream someone has already read from is still checked from its first byte.</summary>
+    [Fact]
+    public void TheRuleReadsTheContentFromItsStart()
+    {
+        using var stream = new MemoryStream("%PDF-1.7"u8.ToArray()) { Position = 3 };
+
+        FileContentRules.Passes(".pdf", stream).ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// A ZIP archive holding one empty part per name in <paramref name="parts"/>, each dated the same day, so the same
+    /// parts always give the same bytes (the test runner names each case by its data).
+    /// </summary>
     private static byte[] Archive(params string[] parts)
     {
         using var stream = new MemoryStream();
@@ -114,7 +126,7 @@ public class FileContentRulesTests
         {
             foreach (var part in parts)
             {
-                archive.CreateEntry(part);
+                archive.CreateEntry(part).LastWriteTime = new DateTimeOffset(2026, 12, 18, 0, 0, 0, TimeSpan.Zero);
             }
         }
 

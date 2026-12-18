@@ -80,7 +80,6 @@ public static class FileContentRules
 
         try
         {
-            content.Position = 0;
             using var archive = new ZipArchive(content, ZipArchiveMode.Read, leaveOpen: true);
             var names = archive.Entries.Select(e => e.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
             return parts.All(names.Contains);
