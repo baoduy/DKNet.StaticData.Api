@@ -12,8 +12,8 @@ using Microsoft.Extensions.Options;
 namespace DKNet.StaticData.AppServices.Features.Files;
 
 /// <summary>
-///     Flow 1 of design <c>03-integration.md</c> from check 7 on: checks the file name, its extension, the size and the
-///     group, stores the bytes under a key built from a new file id, then inserts the file's details. Details exist only
+///     Flow 1 of design <c>03-integration.md</c> from check 7 on: checks the file name, its extension, the size, the
+///     content and the group, stores the bytes under a key built from a new file id, then inserts the file's details. Details exist only
 ///     after their bytes are stored; bytes stored for details that could not be saved are deleted, best effort.
 /// </summary>
 public sealed class UploadFileHandler(
@@ -27,6 +27,8 @@ public sealed class UploadFileHandler(
 
     private const int MaxFileNameLength = 255;
 
+    private const string NotAllowed = "The file type is not allowed.";
+
     /// <summary>Check 7, the file name: a required caller text of 1 to 255 characters (spec DRK-2245 §3).</summary>
     private static readonly InlineValidator<SentName> NameRule = new()
     {
@@ -38,7 +40,10 @@ public sealed class UploadFileHandler(
     #region Methods
 
     /// <param name="fileName">The file name the caller sent; any path in it is removed, then the spaces at both ends.</param>
-    /// <param name="content">The buffered upload: read once for the checksum, then again to store it.</param>
+    /// <param name="content">
+    ///     The buffered upload: its first bytes are read for the content check, then all of it for the checksum, then
+    ///     again to store it.
+    /// </param>
     /// <param name="groupId">The file group of this owner to put the new file in, or <see langword="null" /> for none.</param>
     /// <param name="cancellationToken">The call's cancellation token.</param>
     /// <exception cref="Exception">Saving the details failed; the stored bytes were deleted first, best effort.</exception>
@@ -57,7 +62,14 @@ public sealed class UploadFileHandler(
             return Result.Fail<StoredFileDto>(new FileError(refusal.Kind, refusal.Message));
         }
 
-        // Check 9, after the file checks and before any byte is stored; another owner's group does not exist here.
+        // Check 9, after the size check: the bytes pass the content rule of the extension (ADR-0022).
+        if (!FileContentRules.Passes(extension, content))
+        {
+            FileLog.UploadRefused(logger, "content", caller.CallerId);
+            return Result.Fail<StoredFileDto>(new FileError(FileErrorKind.Refused, NotAllowed));
+        }
+
+        // Check 10, after the file checks and before any byte is stored; another owner's group does not exist here.
         if (groupId is { } id && !await repository.AnyAsync(new FileGroupById(id), cancellationToken))
         {
             return Result.Fail<StoredFileDto>(new FileError(FileErrorKind.NotFound, FileGroupAnswers.NotFound));
@@ -124,7 +136,7 @@ public sealed class UploadFileHandler(
 
         if (!settings.Value.AllowedExtensions.Contains(extension))
         {
-            return ("extension", FileErrorKind.Refused, "The file type is not allowed.");
+            return ("extension", FileErrorKind.Refused, NotAllowed);
         }
 
         if (size == 0)

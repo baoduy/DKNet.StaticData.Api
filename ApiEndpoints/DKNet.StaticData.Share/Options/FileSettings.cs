@@ -13,10 +13,13 @@ public sealed class FileSettings
     /// <summary>The largest file the service stores, in bytes: the requester's 50 MB. Not a setting.</summary>
     public static long MaxFileSizeBytes => 50_000_000;
 
-    /// <summary>The allow-list used when the operator sets none: the design's 14 extensions.</summary>
+    /// <summary>
+    ///     The allow-list used when the operator sets none: the 9 extensions that have a content rule (ADR-0022). No
+    ///     other extension can be allowed.
+    /// </summary>
     public static IReadOnlyList<string> DefaultAllowedExtensions { get; } =
     [
-        ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".txt", ".csv", ".json", ".xml", ".doc", ".docx", ".xls", ".xlsx", ".zip"
+        ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".doc", ".docx", ".xls", ".xlsx"
     ];
 
     /// <summary>The file name extensions a stored file may carry, each with its dot, in lowercase.</summary>
