@@ -13,8 +13,9 @@ namespace DKNet.StaticData.AppServices.Features.Files;
 
 /// <summary>
 ///     Flow 1 of design <c>03-integration.md</c> from check 7 on: checks the file name, its extension, the size, the
-///     content and the group, stores the bytes under a key built from a new file id, then inserts the file's details. Details exist only
-///     after their bytes are stored; bytes stored for details that could not be saved are deleted, best effort.
+///     content and the group, stores the bytes under a key built from a new file id, then inserts the file's details.
+///     Details exist only after their bytes are stored; bytes stored for details that could not be saved are deleted,
+///     best effort.
 /// </summary>
 public sealed class UploadFileHandler(
     IRepositorySpec repository,
