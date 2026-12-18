@@ -35,15 +35,10 @@ api:
     Files__AllowedExtensions__2: .jpg
     Files__AllowedExtensions__3: .jpeg
     Files__AllowedExtensions__4: .gif
-    Files__AllowedExtensions__5: .txt
-    Files__AllowedExtensions__6: .csv
-    Files__AllowedExtensions__7: .json
-    Files__AllowedExtensions__8: .xml
-    Files__AllowedExtensions__9: .doc
-    Files__AllowedExtensions__10: .docx
-    Files__AllowedExtensions__11: .xls
-    Files__AllowedExtensions__12: .xlsx
-    Files__AllowedExtensions__13: .zip
+    Files__AllowedExtensions__5: .doc
+    Files__AllowedExtensions__6: .docx
+    Files__AllowedExtensions__7: .xls
+    Files__AllowedExtensions__8: .xlsx
     FeatureManagement__RequireAuthorization: "true"
     FeatureManagement__EnableDemoAuthentication: "false"
     FeatureManagement__EnableHealthCheck: "true"
