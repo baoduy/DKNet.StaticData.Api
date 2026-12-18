@@ -31,12 +31,18 @@ public sealed class FilesHost : IAsyncLifetime
         return api;
     }
 
-    /// <summary>A host of its own on a new database of the shared server, optionally on <paramref name="timeProvider"/>.</summary>
-    public async Task<FilesApi> OnFreshDatabaseAsync(TestDatabase database, TimeProvider? timeProvider = null)
+    /// <summary>
+    /// A host of its own on a new database of the shared server, optionally on <paramref name="timeProvider"/> and with
+    /// extra host <paramref name="settings"/> (see <see cref="FilesApiFactory.StartAsync"/>).
+    /// </summary>
+    public async Task<FilesApi> OnFreshDatabaseAsync(
+        TestDatabase database,
+        TimeProvider? timeProvider = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         var server = await TestDatabaseServer.SharedAsync(database);
         var (_, connectionString) = await server.CreateEmptyDatabaseAsync();
-        return await StartAsync(server, connectionString, NewFolder(), timeProvider);
+        return await StartAsync(server, connectionString, NewFolder(), timeProvider, settings);
     }
 
     /// <summary>A host on a server of its own, which the test may stop.</summary>
@@ -81,9 +87,10 @@ public sealed class FilesHost : IAsyncLifetime
         TestDatabaseServer server,
         string connectionString,
         string blobRoot,
-        TimeProvider? timeProvider)
+        TimeProvider? timeProvider,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
-        var host = await FilesApiFactory.StartAsync(server.Database, connectionString, blobRoot, timeProvider);
+        var host = await FilesApiFactory.StartAsync(server.Database, connectionString, blobRoot, timeProvider, settings);
         _hosts.Add(host);
         return new FilesApi(host, server);
     }

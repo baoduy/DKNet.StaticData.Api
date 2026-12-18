@@ -50,13 +50,15 @@ public sealed class FilesApiFactory : WebApplicationFactory<DKNet.StaticData.Api
 
     /// <summary>
     /// Starts a host on <paramref name="connectionString"/>, migrating the database at start, with blob storage on the
-    /// local folder <paramref name="blobRoot"/>. Throws when the service does not start.
+    /// local folder <paramref name="blobRoot"/>. <paramref name="settings"/> adds host settings as environment variables
+    /// (for example <c>Files__AllowedExtensions__0</c>), over the ones set here. Throws when the service does not start.
     /// </summary>
     public static async Task<FilesApiFactory> StartAsync(
         TestDatabase database,
         string connectionString,
         string blobRoot,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         var variables = TestHost.DatabaseSettings(
             database == TestDatabase.Postgres ? "Postgres" : "SqlServer",
@@ -65,6 +67,10 @@ public sealed class FilesApiFactory : WebApplicationFactory<DKNet.StaticData.Api
             requireAuthorization: true);
         variables["BlobStorage__Provider"] = "Local";
         variables["BlobStorage__LocalFolder__RootFolder"] = blobRoot;
+        foreach (var (name, value) in settings ?? new Dictionary<string, string?>())
+        {
+            variables[name] = value;
+        }
 
         var (host, startupError) = await TestHost.StartAsync(
             new FilesApiFactory(database, connectionString, blobRoot, timeProvider), variables);

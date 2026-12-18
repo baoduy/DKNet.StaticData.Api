@@ -5,7 +5,8 @@ using DKNet.StaticData.Infra.Contexts;
 namespace DKNet.StaticData.App.Tests.Files.Support;
 
 /// <summary>
-/// Moves a stored file's or a file group's activity dates, for scenarios set months or on given days in the past. The
+/// Moves a stored file's or a file group's activity dates, for scenarios set months or on given days in the past, and
+/// rewrites a stored file's name and storage key, for files stored before a later upload rule. The
 /// table and column names are read from the service's own EF Core model of the entity, so the test names no schema
 /// detail.
 /// </summary>
@@ -27,20 +28,40 @@ internal static class StoredFileRows
         DateTimeOffset createdOn,
         DateTimeOffset? updatedOn)
     {
+        var (name, column) = Table(api, entity);
+        var changed = await api.Server.ExecuteAsync(
+            api.Host.ConnectionString,
+            $"UPDATE {name} SET {column("CreatedOn")} = @createdOn, {column("UpdatedOn")} = " +
+            (updatedOn is null ? "NULL" : "@updatedOn") + $" WHERE {column("Id")} = @id",
+            [("createdOn", createdOn), ("id", id), .. updatedOn is { } u ? new[] { ("updatedOn", (object)u) } : []]);
+        changed.ShouldBe(1);
+    }
+
+    /// <summary>
+    /// Rewrites the file's name, content type and storage key to <paramref name="fileName"/>,
+    /// <paramref name="contentType"/> and <paramref name="storageKey"/>, leaving every other detail as it is.
+    /// </summary>
+    public static async Task SetStoredAsAsync(FilesApi api, Guid fileId, string fileName, string contentType, string storageKey)
+    {
+        var (name, column) = Table(api, "StoredFile");
+        var changed = await api.Server.ExecuteAsync(
+            api.Host.ConnectionString,
+            $"UPDATE {name} SET {column("FileName")} = @fileName, {column("ContentType")} = @contentType, " +
+            $"{column("StorageKey")} = @storageKey WHERE {column("Id")} = @id",
+            ("fileName", fileName), ("contentType", contentType), ("storageKey", storageKey), ("id", fileId));
+        changed.ShouldBe(1);
+    }
+
+    /// <summary>The quoted table name of <paramref name="entity"/>, and its quoted column name per property name.</summary>
+    private static (string Name, Func<string, string> Column) Table(FilesApi api, string entity)
+    {
         using var scope = api.Host.Services.CreateScope();
         var model = scope.ServiceProvider.GetRequiredService<CoreDbContext>().Model;
         var type = model.GetEntityTypes().SingleOrDefault(e => e.ClrType.Name == entity)
                    ?? throw new ShouldAssertException($"the service's model has no {entity} entity");
         var table = StoreObjectIdentifier.Table(type.GetTableName()!, type.GetSchema());
         var s = api.Server;
-        string Column(string property) => s.Quote(type.FindProperty(property)!.GetColumnName(table)!);
         var name = table.Schema is null ? s.Quote(table.Name) : $"{s.Quote(table.Schema)}.{s.Quote(table.Name)}";
-
-        var changed = await s.ExecuteAsync(
-            api.Host.ConnectionString,
-            $"UPDATE {name} SET {Column("CreatedOn")} = @createdOn, {Column("UpdatedOn")} = " +
-            (updatedOn is null ? "NULL" : "@updatedOn") + $" WHERE {Column("Id")} = @id",
-            [("createdOn", createdOn), ("id", id), .. updatedOn is { } u ? new[] { ("updatedOn", (object)u) } : []]);
-        changed.ShouldBe(1);
+        return (name, property => s.Quote(type.FindProperty(property)!.GetColumnName(table)!));
     }
 }
