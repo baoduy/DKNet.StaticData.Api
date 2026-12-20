@@ -1,6 +1,6 @@
 # dknet-staticdata
 
-Slices 1 and 2 deploy the API, using drunk-app 2.0.2. Chart version: 0.1.1.
+Slices 1 and 2 deploy the API, using drunk-app 2.0.2. Chart version: 0.1.2.
 The dependency is pinned and Chart.lock is committed. No database is installed.
 Slice 2 adds blob provider settings, the file allow-list, and writable file storage.
 
@@ -100,10 +100,12 @@ Nodes must have sufficient disk and supported ephemeral-storage accounting.
 
 ## File type allow-list
 
-The defaults match the design's 14 extensions: `.pdf`, `.png`, `.jpg`, `.jpeg`, `.gif`,
-`.txt`, `.csv`, `.json`, `.xml`, `.doc`, `.docx`, `.xls`, `.xlsx`, and `.zip`.
-`api.configMap.Files__AllowedExtensions__0` through `__13` bind the .NET array.
+The defaults match the design's 9 extensions: `.pdf`, `.png`, `.jpg`, `.jpeg`, `.gif`,
+`.doc`, `.docx`, `.xls`, and `.xlsx`.
+`api.configMap.Files__AllowedExtensions__0` through `__8` bind the .NET array.
 Entries include the dot. The application trims whitespace and normalizes case.
+Only these 9 types can be allowed. Any other listed extension, such as `.txt`, `.zip`,
+or `.mp4`, stops the host at start. The allow-list cannot grow beyond these 9 types.
 
 Override the indexed values to change the allow-list. To narrow it, set every unused
 default index to `""`; the application ignores blank entries. Do not use YAML `null`:
@@ -121,15 +123,10 @@ api:
     Files__AllowedExtensions__6: ""
     Files__AllowedExtensions__7: ""
     Files__AllowedExtensions__8: ""
-    Files__AllowedExtensions__9: ""
-    Files__AllowedExtensions__10: ""
-    Files__AllowedExtensions__11: ""
-    Files__AllowedExtensions__12: ""
-    Files__AllowedExtensions__13: ""
 ```
 
-Add indices starting at `__14` to extend the list. At least 1 nonblank extension
-is required; an entirely blank allow-list stops application startup.
+At least 1 nonblank extension is required; an entirely blank allow-list stops
+application startup.
 
 ## Entra ID app roles
 
@@ -168,7 +165,7 @@ the required role receives 403. The health endpoints remain anonymous.
 | `api.configMap.BlobService__S3__BucketName` | `staticdata` | S3 bucket. |
 | `api.configMap.BlobService__S3__RegionEndpointName` | `us-east-1` | S3 region. |
 | `api.configMap.BlobService__S3__ForcePathStyle` | `false` | Use path-style addressing if the endpoint requires it. |
-| `api.configMap.Files__AllowedExtensions__0` through `__13` | Design's 14 extensions | Indexed allow-list; blank unused entries when narrowing. |
+| `api.configMap.Files__AllowedExtensions__0` through `__8` | Design's 9 extensions | Only these 9 types are supported; blank unused entries when narrowing. |
 | `api.configMap.FeatureManagement__RequireAuthorization` | `true` | Keep token checks enabled in deployments. |
 | `api.configMap.FeatureManagement__EnableDemoAuthentication` | `false` | Keep demonstration sign-in disabled. |
 | `api.configMap.FeatureManagement__EnableHealthCheck` | `true` | Register health routes. |

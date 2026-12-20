@@ -144,12 +144,21 @@ public sealed class FilesApi(FilesApiFactory host, TestDatabaseServer server)
 /// <summary>Deterministic file content of a given size.</summary>
 public static class Bytes
 {
+    /// <summary>
+    /// <paramref name="size"/> bytes of a repeating pattern. From 5 bytes on they start with <c>%PDF-</c>, so the
+    /// content check of a <c>.pdf</c> passes (spec DRK-2686 §3); 0 bytes stay 0 bytes.
+    /// </summary>
     public static byte[] Of(int size)
     {
         var bytes = new byte[size];
         for (var i = 0; i < size; i++)
         {
             bytes[i] = (byte)(i % 251);
+        }
+
+        if (size >= 5)
+        {
+            "%PDF-"u8.CopyTo(bytes);
         }
 
         return bytes;

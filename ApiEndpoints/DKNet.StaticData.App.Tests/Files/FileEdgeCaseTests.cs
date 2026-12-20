@@ -16,18 +16,20 @@ namespace DKNet.StaticData.App.Tests.Files;
 public sealed class FileEdgeCaseTests(FilesHost hosts) : IClassFixture<FilesHost>
 {
     public static IEnumerable<object[]> StoredNames => Databases.With(
-        ["a/b/passport.pdf", "passport.pdf", "application/pdf"],
-        [".PDF", ".PDF", "application/pdf"],
-        [new string('n', 251) + ".pdf", new string('n', 251) + ".pdf", "application/pdf"],
-        ["notes.TXT", "notes.TXT", "text/plain"]);
+        ["a/b/passport.pdf", "passport.pdf", "application/pdf", Bytes.Of(10)],
+        [".PDF", ".PDF", "application/pdf", Bytes.Of(10)],
+        [new string('n', 251) + ".pdf", new string('n', 251) + ".pdf", "application/pdf", Bytes.Of(10)],
+        // a capital extension still gives its content type; the bytes start with the PNG header (spec DRK-2686 §3)
+        ["logo.PNG", "logo.PNG", "image/png", (byte[])[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00]]);
 
     [Theory]
     [MemberData(nameof(StoredNames))]
-    public async Task AFileIsStoredUnderItsNameWithoutThePath(TestDatabase database, string sent, string stored, string contentType)
+    public async Task AFileIsStoredUnderItsNameWithoutThePath(
+        TestDatabase database, string sent, string stored, string contentType, byte[] content)
     {
         var api = await hosts.OnAsync(database);
 
-        using var response = await api.UploadAsync(Callers.OnboardingSvc, "customer-1", sent, Bytes.Of(10), FilesApi.NewKey());
+        using var response = await api.UploadAsync(Callers.OnboardingSvc, "customer-1", sent, content, FilesApi.NewKey());
 
         await response.ShouldHaveStatusAsync(HttpStatusCode.Created);
         var details = await response.JsonAsync();

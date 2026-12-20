@@ -20,7 +20,7 @@ public static partial class FileLog
     [LoggerMessage(Level = LogLevel.Information, Message = "File deleted: {FileId}, by {CallerId}")]
     public static partial void FileDeleted(ILogger logger, Guid fileId, string? callerId);
 
-    /// <summary>The reason is <c>form</c>, <c>name</c>, <c>extension</c> or <c>size</c>.</summary>
+    /// <summary>The reason is <c>form</c>, <c>name</c>, <c>extension</c>, <c>size</c> or <c>content</c>.</summary>
     [LoggerMessage(Level = LogLevel.Information, Message = "Upload refused: {Reason}, by {CallerId}")]
     public static partial void UploadRefused(ILogger logger, string reason, string? callerId);
 
