@@ -62,15 +62,57 @@ public class StorageSettingsTests
         stopped.ShouldNotBeOfType<NotImplementedException>("the service must refuse the setting, not lack the code");
     }
 
-    /// <summary>Scenario: The default allow-list holds the 14 design extensions.</summary>
+    /// <summary>
+    /// Scenario: The default allow-list holds the 9 types with a content rule (spec DRK-2686 §3; it held the design's
+    /// 14 extensions before).
+    /// </summary>
     [Fact]
-    public void TheDefaultAllowListHoldsThe14DesignExtensions()
+    public void TheDefaultAllowListHoldsThe9TypesWithAContentRule()
     {
         using var service = Start([]);
 
         service.GetRequiredService<IOptions<FileSettings>>().Value.AllowedExtensions.ShouldBe(
-            [".pdf", ".png", ".jpg", ".jpeg", ".gif", ".txt", ".csv", ".json", ".xml", ".doc", ".docx", ".xls", ".xlsx", ".zip"],
+            [".pdf", ".png", ".jpg", ".jpeg", ".gif", ".doc", ".docx", ".xls", ".xlsx"],
             ignoreOrder: true);
+    }
+
+    public static TheoryData<string> TypesWithoutAContentRule => new() { ".mp4", ".MP4", ".zip", ".txt", ".svg" };
+
+    /// <summary>
+    /// Spec DRK-2686 §5, Scenario Outline: The host refuses to start when the allow-list names a type without a content
+    /// rule. The start error may name the extension in either case (gate note 4).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(TypesWithoutAContentRule))]
+    public void TheHostRefusesToStartWhenTheAllowListNamesATypeWithoutAContentRule(string extension)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Files:AllowedExtensions:0"] = ".pdf",
+            ["Files:AllowedExtensions:1"] = extension
+        };
+
+        var stopped = Should.Throw<Exception>(() =>
+        {
+            using var service = Start(settings);
+            _ = service.GetRequiredService<IOptions<FileSettings>>().Value;
+        });
+
+        stopped.ShouldNotBeOfType<NotImplementedException>("the service must refuse the setting, not lack the code");
+        stopped.Message.ShouldContain(extension, Case.Insensitive);
+    }
+
+    /// <summary>Spec DRK-2686 §5, Scenario: An empty allow-list still stops the host.</summary>
+    [Fact]
+    public void AnEmptyAllowListStillStopsTheHost()
+    {
+        var stopped = Should.Throw<Exception>(() =>
+        {
+            using var service = Start(new Dictionary<string, string?> { ["Files:AllowedExtensions"] = "" });
+            _ = service.GetRequiredService<IOptions<FileSettings>>().Value;
+        });
+
+        stopped.ShouldNotBeOfType<NotImplementedException>("the service must refuse the setting, not lack the code");
     }
 
     /// <summary>

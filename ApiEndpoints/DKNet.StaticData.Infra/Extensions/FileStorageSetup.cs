@@ -1,3 +1,4 @@
+using DKNet.StaticData.AppServices.Features.Files;
 using DKNet.StaticData.Share.Options;
 using DKNet.Svc.BlobStorage.AwsS3;
 
@@ -24,8 +25,8 @@ public static class FileStorageSetup
     /// <param name="configuration">The service's configuration.</param>
     /// <returns>The same <see cref="IServiceCollection" /> instance for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    ///     <c>Files:AllowedExtensions</c> is present but empty, or <c>BlobStorage:Provider</c> names no supported
-    ///     provider: the service must not start.
+    ///     <c>Files:AllowedExtensions</c> is present but empty or names an extension with no content rule, or
+    ///     <c>BlobStorage:Provider</c> names no supported provider: the service must not start.
     /// </exception>
     public static IServiceCollection AddFileStorage(this IServiceCollection services, IConfiguration configuration)
     {
@@ -58,7 +59,8 @@ public static class FileStorageSetup
 
     /// <summary>
     ///     The operator's allow-list in lowercase, or the design's default when the key is absent. Read here rather
-    ///     than bound onto a defaulted list: the configuration binder appends to a list's existing items.
+    ///     than bound onto a defaulted list: the configuration binder appends to a list's existing items. Only an
+    ///     extension with a content rule (<see cref="FileContentRules" />, ADR-0022) can be allowed.
     /// </summary>
     private static string[] ReadAllowedExtensions(IConfiguration configuration)
     {
@@ -72,10 +74,18 @@ public static class FileStorageSetup
             .Where(e => !string.IsNullOrWhiteSpace(e))
             .Select(e => e.Trim().ToLowerInvariant())
             .ToArray();
-        return extensions.Length > 0
+        if (extensions.Length == 0)
+        {
+            throw new InvalidOperationException(
+                $"{section.Path} is empty: the service stores no file type. List at least one extension or remove the key.");
+        }
+
+        var withoutRule = extensions.Where(e => !FileContentRules.Extensions.Contains(e)).ToArray();
+        return withoutRule.Length == 0
             ? extensions
             : throw new InvalidOperationException(
-                $"{section.Path} is empty: the service stores no file type. List at least one extension or remove the key.");
+                $"{section.Path} names {string.Join(", ", withoutRule)}, with no content rule: only " +
+                $"{string.Join(", ", FileSettings.DefaultAllowedExtensions)} can be allowed.");
     }
 
     #endregion
